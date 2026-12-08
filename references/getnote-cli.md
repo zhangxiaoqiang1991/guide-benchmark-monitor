@@ -1,32 +1,34 @@
-# Get 笔记 CLI 说明
+# 得到大脑（原 Get 笔记）CLI 说明
 
-## 安装（本机实测）
+## 安装（由 AI 代做，用户不自己装）
 
-- 本机实测形态：npm 全局包 `@getnote/cli`，二进制软链到 `/opt/homebrew/bin/getnote`。
-- 安装命令（🤖 AI 后台执行）：
+- 官方开放平台页面：https://www.biji.com/openapi?tab=skill
+- 官方一句话安装说法（复制发给宿主 AI，自动装好技能与命令行工具）：
+
+> 请帮我安装得到大脑 AI 技能并完成配置
+
+- 本机实测形态：npm 全局包 `@getnote/cli`，命令 `getnote`。兜底安装命令（官方底层安装方式 **待核实**）：
 
 ```
 npm install -g @getnote/cli
 ```
 
-- Homebrew：在本机 Homebrew Taps 中未查到 getnote formula；是否有官方 `brew install` 包 **待核实**，以 Get 笔记官方文档为准。
-- 安装后验证：`getnote version`。
+- 版本判断：不设拍脑袋的最低版本号；安装后以 `getnote version` 能正常返回、`kb` 系列命令可执行为准。本机实测 1.13.0（npm 最新同为 1.13.0）；命令异常时由 AI 执行 `getnote update` 升级。
+- Homebrew：未查到官方 formula；是否有 `brew install` 包 **待核实**。
 
-## 登录与状态（👤 只在弹窗浏览器点同意）
+## 授权（👤 唯一动作：在弹窗点同意）
 
-- 发起授权登录（🤖 AI 执行）：`getnote auth login`
-- 查看登录状态：`getnote auth status`（已登录输出 `Authenticated`）
-- 环境自检：`getnote doctor`（v1.6.0+ 提供；旧版本无此子命令，先 `getnote update` 升级）
-- 查看配额：`getnote quota`
-- 升级到最新版：`getnote update`（必要时 `getnote update --force`）
+- 发起授权（🤖 AI 执行）：`getnote auth login`，弹出授权窗口后由用户点同意。
+- 查看授权状态：`getnote auth status`（已授权输出 `Authenticated`）。
+- 环境自检：`getnote doctor`；查看配额：`getnote quota`；升级：`getnote update`（必要时 `getnote update --force`）。
 
 ## 凭证说明（不需要你手动建 Key）
 
-- 登录成功后，CLI 自动在本机生成配置文件 `~/.getnote/config.json`，内含 `api_key`、`client_id`，脚本会自动读取。
-- 👤 学员不需要去 Get 笔记开放平台手动创建 API Key；开放平台链接属于备用/旧方式，一般用不到。
+- 授权成功后，CLI 自动在本机生成配置文件 `~/.getnote/config.json`，内含 `api_key`、`client_id`，脚本自动读取。
+- 👤 不需要去得到大脑开放平台手动创建 API Key；开放平台属于备用/旧方式，一般用不到。
 - 禁止在对话、日志、回复中打印 `api_key`、`client_id` 明文。
 
-## v1.6.0 已核实命令（云主机实测；旧版先升级）
+## 已核实命令
 
 | 命令 | 作用 |
 |---|---|
@@ -41,7 +43,7 @@ npm install -g @getnote/cli
 
 ## 开放接口（兜底方式，脚本优先走 CLI）
 
-CLI 不可用时，脚本兜底直连以下 Get 笔记开放接口：
+CLI 不可用时，脚本兜底直连以下得到大脑开放接口：
 
 - 内容列表：`GET https://openapi.biji.com/open/api/v1/resource/knowledge/blogger/contents?page=<页码>&topic_id=<知识库id>&follow_id=<订阅id>`
 - 内容详情：`GET https://openapi.biji.com/open/api/v1/resource/knowledge/blogger/content/detail?topic_id=<知识库id>&post_id=<post_id_alias>`

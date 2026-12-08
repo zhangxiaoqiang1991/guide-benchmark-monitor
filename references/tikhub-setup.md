@@ -40,7 +40,7 @@ args:
 ```
 
 - 同结构还有 `https://mcp.tikhub.io/xiaohongshu/mcp`、`https://mcp.tikhub.io/wechat/mcp`。
-- **待核实**：豆包 Work、WorkBuddy 两个客户端各自的 MCP 添加入口与配置写法，未取得官方文档；本 Skill 抓取链路走上面的 REST 接口，不依赖 MCP。
+- **待核实**：豆包 Work、Codex 两个客户端各自的 MCP 添加入口与配置写法，未取得官方文档；本 Skill 抓取链路走上面的 REST 接口，不依赖 MCP。
 
 ## 未实测/卡点清单
 
