@@ -360,6 +360,9 @@ def build_row(blogger: str, meta: dict, gn_item: dict, detail: dict, match_kind:
     notes = [x for x in [note_type, "" if trans else "得到大脑无文稿"] if x]
     if match_kind == "weak":
         notes.append("弱对齐：发布日期+标题匹配（非作品ID严格对齐）")
+    has_inter = any(meta.get(k) for k in ("digg", "comment", "share"))
+    if not has_inter:
+        notes.append("纯文稿：缺作品链接与互动数据")
     return {
         "fields": {
             "视频标题": title[:200],
@@ -412,6 +415,8 @@ def main() -> int:
     ap.add_argument("--mock", action="store_true", help="用内置示例数据跑通流程，不发网络请求")
     ap.add_argument("--backfill-transcripts", action="store_true",
                     help="只给口播全文为空的旧行补文稿，不新增行、不覆盖已有文稿")
+    ap.add_argument("--include-transcript-only", action="store_true",
+                    help="额外写入「只有文稿、缺作品链接与互动数据」的纯文稿行；默认不写")
     args = ap.parse_args()
 
     cfg = load_config(args.config)
@@ -423,6 +428,9 @@ def main() -> int:
     fetch_cfg = cfg.get("fetch", {})
     count = fetch_cfg.get("count", 30)
     max_pages = fetch_cfg.get("max_pages", 10)
+    # 默认只写能对上抖音作品的行；纯文稿行需显式开关才写入。
+    include_transcript_only = bool(args.include_transcript_only
+                                  or fetch_cfg.get("include_transcript_only", False))
 
     if args.backfill_transcripts:
         res = backfill_transcripts(cfg, bloggers, fetch_cfg)
@@ -431,7 +439,8 @@ def main() -> int:
 
     planned = []
     stats = {"tikhub": 0, "getnote": 0, "matched": 0, "matched_strict": 0,
-              "matched_weak": 0, "duplicates": 0, "written": 0}
+              "matched_weak": 0, "duplicates": 0, "written": 0,
+              "interactive": 0, "transcript_only": 0}
 
     if args.mock:
         planned = MOCK_ROWS
@@ -480,16 +489,23 @@ def main() -> int:
                 elif match_kind == "weak":
                     stats["matched_weak"] += 1
 
-        # 得到大脑有、TikHub 缺元数据的补充行（复用上面已取的 contents）
+        # 得到大脑有、TikHub 缺元数据的补充行：只有文稿，缺作品链接与互动数据。
+        # 默认不写入；仅当显式开启 include_transcript_only 时才落表。
+        transcript_only = 0
         for b in bloggers:
             contents = gn_cache.get(b["name"], {})
             for aid, it in contents.items():
                 if any(r["fields"]["作品ID"] == aid for r in planned):
                     continue
+                if not include_transcript_only:
+                    continue
                 detail = gn_detail(b["topic_id"], it["post_id_alias"])
                 planned.append(build_row(b["name"], {"aweme_id": aid, "url": it.get("post_url", ""),
                                                        "publish_date": (it.get("post_publish_time") or "")[:10]},
                                           it, detail))
+                transcript_only += 1
+        stats["transcript_only"] = transcript_only
+        stats["interactive"] = stats["tikhub"]
 
     # 去重：对照飞书表现有 ID
     base_token = cfg.get("feishu", {}).get("base_token")
