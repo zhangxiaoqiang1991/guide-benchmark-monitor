@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
-from _common import load_config, parse_json_out, save_config
+from _common import load_config, parse_json_out, save_config, _clean_lark_env
 
 FIELDS = [
     {"name": "视频标题", "type": "text"},
@@ -43,7 +43,7 @@ def main() -> int:
     if fs.get("base_token") and fs.get("table_id"):
         r = subprocess.run(
             ["lark-cli", "base", "+base-get", "--base-token", fs["base_token"], "--as", "user"],
-            capture_output=True, text=True, timeout=30,
+            capture_output=True, text=True, timeout=30, env=_clean_lark_env(),
         )
         d = parse_json_out(r.stdout)
         if d and d.get("ok") is not False:
@@ -64,7 +64,7 @@ def main() -> int:
         print("[dry-run] 将执行：", " ".join(cmd[:6]), "... --fields <schema>")
         return 0
 
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=60, env=_clean_lark_env())
     d = parse_json_out(r.stdout)
     if not d or d.get("ok") is False:
         print("建 Base 失败：", (r.stderr or r.stdout)[:400])
@@ -79,10 +79,13 @@ def main() -> int:
         print("返回结果未解析到 base_token/table_id，原始返回：", r.stdout[:500])
         return 1
 
-    cfg["feishu"] = {"base_token": base_token, "table_id": table_id}
+    cfg["feishu"] = {**fs, "base_token": base_token, "table_id": table_id}
     save_config(cfg, args.config)
+    ret_url = base.get("url") or base.get("link") or data.get("url")
+    base_url = (fs.get("base_url") or "https://feishu.doubao.com").rstrip("/")
+    link = ret_url or f"{base_url}/base/{base_token}?table={table_id}"
     print(f"飞书 Base 已创建：base_token={base_token} table_id={table_id}")
-    print(f"打开链接：https://bytedance.larkoffice.com/base/{base_token}?table={table_id}")
+    print(f"打开链接：{link}")
     return 0
 
 
