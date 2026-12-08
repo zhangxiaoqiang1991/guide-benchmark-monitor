@@ -57,6 +57,8 @@ python3 scripts/collect_and_write.py --backfill-transcripts
 
 对齐口径：优先按抖音作品 ID（aweme_id）严格对齐；拿不到源作品 ID 时退化为「发布日期 + 标题」弱对齐并在备注标注，弱对齐不等同严格对齐。
 
+写入范围：默认只写能对上抖音作品的行（带作品链接与点赞/评论/转发）；得到大脑里有、但 TikHub 拉不到元数据的纯文稿行默认不写，加 `--include-transcript-only`（或配置 `fetch.include_transcript_only: true`）才额外写入。统计中 `interactive`=有互动数据行数，`transcript_only`=纯文稿行数。
+
 断点续跑：每步状态写本地 `.state.json`；重跑自动跳过已通过步骤，只重做失败/未做的步骤。
 
 ## 需要本人做的几件事 👤
