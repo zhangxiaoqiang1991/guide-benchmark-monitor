@@ -1,5 +1,5 @@
 {
-  "_comment": "复制本文件为 config.json 后填值；config.json 不入库、不打印明文。可用环境变量覆盖：TIKHUB_API_KEY / GETNOTE_API_KEY / GETNOTE_CLIENT_ID。getnote 的 api_key、client_id 一般留空即可：getnote auth login 登录后由 CLI 自动写入本机配置，脚本会自动回退读取，无需手动去开放平台创建。",
+  "_comment": "复制本文件为 config.json 后填值；config.json 不入库、不打印明文。博主名单、字段、定时时间均已预置默认，用户不改就用默认。可用环境变量覆盖：TIKHUB_API_KEY / GETNOTE_API_KEY / GETNOTE_CLIENT_ID。getnote 的 api_key、client_id 一般留空即可：getnote auth login 登录后由 CLI 自动写入本机配置，脚本自动回退读取，无需手动去开放平台创建。",
 
   "tikhub_api_key": "",
 
@@ -17,7 +17,8 @@
     {
       "name": "姜胡说",
       "sec_uid": "MS4wLjABAAAAxaSHyjKQyfWHKjIS1mYbpxxEQZpT8ogl_eyks2M_Twc",
-      "follow_id": "1212023",
+      "douyin_url": "https://v.douyin.com/pK045khGTBA/",
+      "follow_id": "",
       "topic_id": ""
     }
   ],
@@ -26,5 +27,13 @@
     "count": 30,
     "max_pages": 10,
     "transcript_workers": 3
+  },
+
+  "schedule": {
+    "weekday": 4,
+    "hour": 10,
+    "minute": 0,
+    "label": "com.guide-benchmark-monitor.weekly",
+    "_weekday_note": "周一=0 … 周日=6；默认 4=周五 10:00"
   }
 }
