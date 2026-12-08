@@ -8,15 +8,19 @@
 
 ## 怎么安装
 
-一条命令克隆并接入公共技能目录：
+不需要敲命令。把本仓库链接发给豆包 Work 或 Codex，再说一句：
+
+> 帮我安装这个 Skill，并监控对标博主
+
+AI 会把仓库克隆到技能目录（豆包 Work：`~/Doubao/skills/guide-benchmark-monitor`；Codex：`~/.agents/skills/guide-benchmark-monitor`），读取其中的 `SKILL.md` 并按步骤执行。新装的 Skill 在下次新开对话时自动识别（待实测）。
+
+想手动安装时，使用同一条克隆命令，把 `<技能目录>` 换成上面两个目录之一：
 
 ```
-git clone https://github.com/zhangxiaoqiang1991/guide-benchmark-monitor.git ~/guide-benchmark-monitor && mkdir -p ~/.agents/skills && ln -sfn ~/guide-benchmark-monitor ~/.agents/skills/guide-benchmark-monitor
+git clone https://github.com/zhangxiaoqiang1991/guide-benchmark-monitor.git <技能目录>
 ```
 
-- 豆包 Work：放到其用户技能目录（已观测 `~/.agents/skills/`、`~/Doubao/skills/`、`~/.doubao/agent_mode/workspace/.user_skills/`；官方加载路径待实测）。
-- Codex：读取公共目录 `~/.agents/skills/guide-benchmark-monitor`（接入方式待实测）。
-- WorkBuddy 用户使用自带的连接器即可。
+- WorkBuddy 用户使用自带的连接器即可，不需要本 Skill。
 
 ## 怎么使用
 
