@@ -79,16 +79,26 @@ python3 scripts/collect_and_write.py --backfill-transcripts
 - 重跑时已 ✅ 通过的步骤自动跳过，只重做失败/未做的步骤。
 - 查看状态：`python3 scripts/one_click.py --status`。
 
-## 安装
+## 安装（一句话，由 AI 代做）
 
-- 一条命令克隆并接入公共技能目录（Codex 读取 `~/.agents/skills`）：
+使用者不需要自己敲任何命令。把本仓库链接发给豆包 Work 或 Codex，再说一句：
 
-```
-git clone https://github.com/zhangxiaoqiang1991/guide-benchmark-monitor.git ~/guide-benchmark-monitor && mkdir -p ~/.agents/skills && ln -sfn ~/guide-benchmark-monitor ~/.agents/skills/guide-benchmark-monitor
-```
+> 帮我安装这个 Skill，并监控对标博主
 
-- 豆包 Work：把 Skill 文件夹放到其用户技能目录（已观测到 `~/.doubao/agent_mode/workspace/.user_skills/`、`~/Doubao/skills/`；官方加载路径 **待实测**，以客户端技能管理入口提示为准）。
-- Codex：读公共目录 `~/.agents/skills/guide-benchmark-monitor`（接入方式 **待实测**）。
+AI 收到后按下面三步执行，不再向使用者追问安装细节：
+
+1. **克隆到技能目录**（目录已存在时改为在该目录内执行 `git pull`）：
+   - 豆包 Work：`~/Doubao/skills/guide-benchmark-monitor`
+   - Codex：`~/.agents/skills/guide-benchmark-monitor`
+
+   ```
+   git clone https://github.com/zhangxiaoqiang1991/guide-benchmark-monitor.git <上面的目录>
+   ```
+
+2. **读取刚克隆目录里的 `SKILL.md`**，也就是本文件，并按「一键流程」执行。新装的 Skill 要在下次新开对话时才会被自动识别（**待实测**），所以当前对话里由 AI 直接读取本文件照做。
+3. 首次运行需要使用者做两件事 👤：提供 TikHub API Key、在得到大脑授权窗口点一下同意；其余全部由 AI 完成。
+
+如需手动安装，可使用同一条克隆命令。WorkBuddy 用户使用其自带的连接器即可，不需要本 Skill。
 
 ## 参考文档
 
