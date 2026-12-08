@@ -1,6 +1,6 @@
 ---
 name: guide-benchmark-monitor
-description: 对标监控搭建向导：环境逐项自检 → 建飞书多维表 → Get 笔记订阅博主 → 抓取抖音作品元数据与口播全文 → 按作品 ID 去重写入表格 → 登记周度定时任务。当用户要求监控/追踪对标博主、竞品抖音新作品，或采集对标账号点赞/评论/转发数据与口播稿时使用。首版适配豆包 Work 与 WorkBuddy 两个平台。
+description: 对标监控搭建向导（一键模式）：运行开始先检测环境并展示清单 → 得到大脑（原 Get 笔记）安装与授权 → 并行建飞书表/建知识库订阅/配定时任务 → 串行首次抓取对齐去重写入表格 → 给出表格链接、写入条数与下次自动运行时间。当用户要求监控/追踪对标博主、竞品抖音新作品，或采集对标账号点赞/评论/转发数据与口播稿时使用。适配豆包 Work 与 Codex。
 ---
 
 # 对标监控搭建向导（guide-benchmark-monitor）
@@ -9,102 +9,94 @@ description: 对标监控搭建向导：环境逐项自检 → 建飞书多维�
 
 | 👤 本人操作（只有这几件必须你来） | 🤖 AI 代做（其余全部自动完成） |
 |---|---|
-| 👤 准备梯子：访问 TikHub 需要代理，你先把网络环境准备好。 | 🤖 环境自检：逐项检查工具是否装好、是否登录，缺哪项只提示哪一项。 |
-| 👤 注册 TikHub：在 tikhub.io 注册账号、创建 API Key（AI 不替你注册、不替你充值付款）。 | 🤖 建飞书表：新建「对标监控」Base 与表，字段一次配齐，坐标写回配置。 |
-| 👤 授权登录 Get 笔记：执行登录命令后在弹出的浏览器里完成授权（CLI 自动管理凭证，不需要你去开放平台建 Key）。 | 🤖 建知识库并订阅博主：在 Get 笔记建知识库、订阅指定抖音博主，回写订阅坐标。 |
-| 👤 登录飞书：在客户端完成飞书授权，AI 才能读写多维表格。 | 🤖 抓取与对齐：TikHub 拉元数据、Get 笔记拉口播稿，按作品 ID 对齐合并。 |
-| 👤 可选充值：TikHub 额度不够时，由你自行在官网套餐页付费。 | 🤖 去重写表：对照表现有作品 ID 去重，新增行批量写入飞书。 |
-|  | 🤖 登记定时任务：按每周五 10:00 安装定时同步，可做一次性触发验证并清理临时任务。 |
+| 👤 准备梯子：访问 TikHub 需要代理，你先把网络环境准备好。 | 🤖 环境检测：开机自动逐项检查得到大脑、TikHub Key、飞书与运行依赖，✅/✗ 列清单展示。 |
+| 👤 注册 TikHub：在 tikhub.io 注册账号、创建 API Key（AI 不替你注册、不替你充值付款）。 | 🤖 安装/升级得到大脑：未装或版本过低由 AI 后台安装、升级，你不用自己装任何东西。 |
+| 👤 授权弹窗点同意：AI 发起得到大脑授权窗口，你点一下同意即可（凭证由 CLI 自动管理，不用去开放平台建 Key）。 | 🤖 建飞书表、建知识库并订阅博主、配置每周定时任务（三者并行，失败互不阻塞）。 |
+| 👤 登录飞书：在客户端完成飞书授权，AI 才能读写多维表格。 | 🤖 抓取对齐：TikHub 拉元数据、得到大脑拉口播稿，按作品 ID 对齐合并；去重后批量写表。 |
+| 👤 可选充值：TikHub 额度不够时，由你自行在官网套餐页付费。 | 🤖 断点续跑：每步状态落本地文件，失败只重做那一步；可随时查询每步状态。 |
 
-## 目录与配置
+> **对齐口径**：优先按抖音 aweme_id 严格对齐（得到大脑 REST 归档接口 `post_url` 带源作品分享链接，从中解析作品 ID）；个别拿不到源作品 ID 的，退化为「发布日期 + 标题」弱对齐，并在备注里标注「弱对齐」，弱对齐不等同严格对齐。旧行缺文稿时可补跑：`python3 scripts/collect_and_write.py --backfill-transcripts`，只补口播全文为空的行，不新增行、不覆盖已有文稿。
 
-- 脚本：`scripts/`；参考文档：`references/`。
-- 配置模板：`config.example.json`。首次运行由 AI 复制为 `config.json`；`config.json` 不入库、不打印明文，交付目录里只保留模板占位符。
-- 密钥读取顺序：`config.json` → 环境变量 → 本机 Get 笔记 CLI 配置（登录后自动生成，无需手动填 Key）。
+![你只需要做 2 件事](images/only-two-things.png)
 
-## 主流程（AI 按顺序执行）
+## 一键流程（AI 按此调度）
 
-### 1. 逐项自检（缺一项只给那一步说明）
+![一键运行流程图：并行 / 串行](images/one-click-flow.png)
 
-自检命令（AI 后台执行）：
+**开场主动说明**（运行开始先讲，不等用户确认）：
 
-```
-python3 scripts/precheck.py
-```
+1. 🤖 我先自检环境；你只需要两件事 👤：给 TikHub API Key、在授权窗口点一下同意。
+2. 🤖 得到大脑没装我来装、没登录我来发起授权；你不用自己装任何东西。
+3. 🤖 授权就绪后，三件事同时并行：建飞书表、建知识库并订阅博主、配好每周定时任务。
+4. 🤖 就绪后再串行跑首次抓取并写入表格，最后给你表格链接、写入条数、下次自动运行时间。
 
-检查顺序与缺项处理：
+### 步骤边界
 
-1. ✅ Get 笔记 CLI 安装：缺项时 AI 后台安装；对用户只发一句提示——"请对我说：帮我安装 Get 笔记 CLI"。
-2. ✅ Get 笔记登录：缺项时 AI 执行 `getnote auth login` 并唤起浏览器，请你在浏览器完成授权；对用户只发这一步。
-3. ✅ TikHub API Key：缺项时引导你在 tikhub.io 注册建 Key，填入 `config.json` 的 `tikhub_api_key`（或环境变量 `TIKHUB_API_KEY`）；见 `references/tikhub-setup.md`。
-4. ✅ 飞书授权登录：缺项时请你在客户端重新完成飞书授权。
+- **串行 0 · 环境检测**：自动检测并列出 ✅/✗ 清单——得到大脑是否已安装、命令是否可执行、是否已授权；TikHub Key 是否配置；飞书是否登录；Python 运行依赖是否齐全。
+- **串行 1 · 得到大脑安装与授权**：阻塞后续订阅与取文稿，必须先完成。缺装/低版本由 AI 安装或升级；未登录由 AI 发起授权弹窗，用户点同意。
+- **并行 2 · 互不依赖，并发执行**：
+  - 🤖 建飞书表（`setup_base.py`）
+  - 🤖 建知识库并订阅博主（`setup_kb.py`）
+  - 🤖 配置每周定时任务（`schedule_task.py --install`）
+  - 任一失败不阻塞其他两项。
+- **串行 3 · 首次抓取并写入**：依赖并行阶段产物，执行 `collect_and_write.py`，对齐、去重、批量写表。
+- **收尾 · 验收结果**：表格链接、本次写入条数、下次自动运行时间（默认每周五 10:00）。
 
-未通过前不进入后续步骤；自检全部通过 ✅ 再继续。
+## 默认预置（用户不改就用默认，不再追问）
 
-### 2. 🤖 建飞书表
+- 对标博主：姜胡说，主页 `https://v.douyin.com/pK045khGTBA/`，sec_uid 已内置。
+- 表格字段：视频标题、博主名称、视频链接、发布日期、口播全文、点赞数、评论数、转发数、作品ID、备注；去重键为作品 ID（抖音 aweme_id）。
+- 定时：每周五 10:00 自动同步。
+- 想改博主、时间或抓取条数，直接告诉 AI；不说就用默认。
 
-```
-python3 scripts/setup_base.py
-```
-
-新建「对标监控」Base 与表，字段：视频标题、博主名称、视频链接、发布日期、口播全文、点赞数、评论数、转发数、作品ID、备注；去重键为作品 ID（抖音 aweme_id）。建好后把 `base_token`/`table_id` 写回 `config.json`。幂等：已有坐标先校验，不重复建。
-
-### 3. 🤖 建知识库并订阅博主
-
-```
-python3 scripts/setup_kb.py --blogger 姜胡说
-```
-
-在 Get 笔记创建知识库（`getnote kb create`）并订阅抖音博主（`getnote kb blogger-follow`），回写 `topic_id`/`follow_id`。要求 getnote CLI v1.6.0+；旧版先由 AI 执行 `getnote update` 升级后重试。
-
-### 4. 🤖 抓取、对齐、去重、写入
+## 常用命令（AI 后台执行）
 
 ```
-python3 scripts/collect_and_write.py --blogger 姜胡说
+# 一键全流程（说一句「帮我搭建对标监控」即触发）
+python3 scripts/one_click.py
+
+# 查看每步断点状态
+python3 scripts/one_click.py --status
+
+# 预演，不写飞书
+python3 scripts/one_click.py --dry-run
+
+# 内置示例数据跑通链路，不发网络请求
+python3 scripts/one_click.py --mock
+
+# 忽略断点状态，从头重跑
+python3 scripts/one_click.py --force
+
+# 只补口播全文为空的旧行（不新增行、不覆盖已有文稿）
+python3 scripts/collect_and_write.py --backfill-transcripts
 ```
 
-- TikHub 拉作品元数据（标题/发布日期/点赞/评论/转发/链接），失败重试 4 次。
-- Get 笔记优先用 CLI 命令取归档内容与口播全文，CLI 不可用时走开放接口兜底；按 aweme_id 对齐合并。
-- 读飞书表现有作品 ID 去重，新增行批量写入（每批 100 条）。
+## 断点续跑
 
-### 5. 🤖 登记定时任务
+- 每步状态写入本地 `.state.json`（不入库、不打印明文）。
+- 重跑时已 ✅ 通过的步骤自动跳过，只重做失败/未做的步骤。
+- 查看状态：`python3 scripts/one_click.py --status`。
 
-```
-python3 scripts/schedule_task.py --install
-```
+## 安装
 
-macOS 下安装 LaunchAgent，每周五 10:00 跑 `weekly_sync.py`。一次性触发验证：`python3 scripts/schedule_task.py --validate-once`（约 1 分钟后触发，校验日志后自动清理临时任务）。卸载：`--uninstall`。
-
-> 本脚本只管理本 Skill 自己的任务，不改动用户已有的云端每周五 10:00 生产任务。
-
-## 最终执行命令
+- 一条命令克隆并接入公共技能目录（Codex 读取 `~/.agents/skills`）：
 
 ```
-# 跑一轮完整同步
-python3 scripts/weekly_sync.py --blogger 姜胡说
-
-# 自检 + 流程预演（不写飞书）
-python3 scripts/weekly_sync.py --dry-run
-
-# 用内置示例数据跑通链路（不发网络请求）
-python3 scripts/weekly_sync.py --mock
+git clone https://github.com/zhangxiaoqiang1991/guide-benchmark-monitor.git ~/guide-benchmark-monitor && mkdir -p ~/.agents/skills && ln -sfn ~/guide-benchmark-monitor ~/.agents/skills/guide-benchmark-monitor
 ```
 
-## 给用户的话（一次只发一条，不甩长清单）
-
-- 装工具/建表/订阅/抓取/写表/定时：直接让 AI 做，例如发"请使用 guide-benchmark-monitor Skill 帮我监控姜胡说的抖音新作品"。
-- 需要你本人的动作时，AI 一次只提一条；补完回复"继续"，再进行下一项。
+- 豆包 Work：把 Skill 文件夹放到其用户技能目录（已观测到 `~/.doubao/agent_mode/workspace/.user_skills/`、`~/Doubao/skills/`；官方加载路径 **待实测**，以客户端技能管理入口提示为准）。
+- Codex：读公共目录 `~/.agents/skills/guide-benchmark-monitor`（接入方式 **待实测**）。
 
 ## 参考文档
 
-- `references/install-doubao-work.md`：豆包 Work 放置目录、首次对话调用、首调自检所见。
-- `references/install-workbuddy.md`：WorkBuddy 接入口径与待核实项。
-- `references/getnote-cli.md`：Get 笔记安装、登录、命令与接口兜底说明。
+- `references/install-platforms.md`：豆包 Work 与 Codex 接入步骤、首调所见与待实测项。
+- `references/getnote-cli.md`：得到大脑（原 Get 笔记）安装、授权、命令与接口兜底说明。
 - `references/tikhub-setup.md`：TikHub 注册、Key 配置、REST/MCP 口径与待核实项。
 
 ## 安全红线
 
-- 所有密钥只从 `config.json` 或环境变量读取；脚本与交付文件中不硬编码、不打印任何密钥明文；交付目录只保留 `config.example.json` 占位模板。
+- 所有密钥只从 `config.json` 或环境变量读取；脚本与交付文件不硬编码、不打印任何密钥明文；交付目录只保留 `config.example.json` 占位模板。
 - 只读用户既有生产 Base，绝不写入；本 Skill 一律新建自己的测试/业务 Base。
 - 不替用户注册新账号、不替用户充值付款；Key 一律打码。
 - 不编造命令与页面路径；未实测的入口在 references 中标注"待核实/待实测"并写明卡点。
