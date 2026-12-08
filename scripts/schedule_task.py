@@ -23,16 +23,28 @@ ROOT = Path(HERE).parent
 sys.path.insert(0, HERE)
 from _common import load_config
 
-CFG = load_config()
-SCHED = CFG.get("schedule", {})
-LABEL = SCHED.get("label", "com.guide-benchmark-monitor.weekly")
-WEEKDAY = int(SCHED.get("weekday", 5))
-HOUR = int(SCHED.get("hour", 10))
-MINUTE = int(SCHED.get("minute", 0))
+# 配置在 main 解析参数后加载；这里只放默认占位，避免导入期读不到 --config。
+CFG = {}
+SCHED = {}
+LABEL = "com.guide-benchmark-monitor.weekly"
+WEEKDAY = 4
+HOUR = 10
+MINUTE = 0
 
 AGENTS_DIR = Path.home() / "Library" / "LaunchAgents"
 PLIST = AGENTS_DIR / f"{LABEL}.plist"
 LOG = ROOT / "logs" / "one_click.log"
+
+
+def _load_config(config_path: str = "") -> None:
+    """把配置中的定时口径回填到模块级全局，供各子命令复用。"""
+    global CFG, SCHED, LABEL, WEEKDAY, HOUR, MINUTE
+    CFG = load_config(config_path)
+    SCHED = CFG.get("schedule", {})
+    LABEL = SCHED.get("label", "com.guide-benchmark-monitor.weekly")
+    WEEKDAY = int(SCHED.get("weekday", 4))
+    HOUR = int(SCHED.get("hour", 10))
+    MINUTE = int(SCHED.get("minute", 0))
 
 # launchd Weekday：周一=1 … 周日=7；配置用 Python 口径周一=0 … 周日=6，做一次换算。
 def _launchd_weekday() -> int:
@@ -125,7 +137,10 @@ def main() -> int:
     ap.add_argument("--install", action="store_true")
     ap.add_argument("--uninstall", action="store_true")
     ap.add_argument("--validate-once", action="store_true")
+    ap.add_argument("--config", default="", help="配置文件路径（与其它脚本口径一致，可选）")
     args = ap.parse_args()
+
+    _load_config(args.config)
 
     if args.install:
         return install()
