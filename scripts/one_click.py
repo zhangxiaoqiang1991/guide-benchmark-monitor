@@ -232,10 +232,17 @@ def run_serial(cfg, state, extra, force: bool, mock: bool, dry_run: bool) -> int
         else:
             set_step(state, "collect", "ok", out[:300])
         print("✅ 首次抓取并写入完成")
-        tail = parse_json_out(out[out.rfind("{"):]) if "{" in out else None
-        if tail and "written" in tail:
-            state.setdefault("result", {})["written"] = tail["written"]
-            save_state(state)
+        tail = parse_json_out(out)
+        result = state.setdefault("result", {})
+        if tail:
+            for key in ("written", "todo", "duplicates"):
+                if key in tail:
+                    result[key] = tail[key]
+            stats = tail.get("stats") or {}
+            for key in ("matched_strict", "matched_weak", "interactive", "transcript_only"):
+                if key in stats:
+                    result[key] = stats[key]
+        save_state(state)
     else:
         set_step(state, "collect", "failed", (err or out)[:200])
         print(f"✗ 首次抓取写入失败：{(err or out)[:160]}")
@@ -244,7 +251,6 @@ def run_serial(cfg, state, extra, force: bool, mock: bool, dry_run: bool) -> int
 
 
 def report(cfg, state) -> None:
-    cfg = load_config("")
     fe = cfg.get("feishu", {})
     base, table = fe.get("base_token", ""), fe.get("table_id", "")
     base_url = (fe.get("base_url") or "https://feishu.doubao.com").rstrip("/")
@@ -329,6 +335,10 @@ def main() -> int:
 
     # 并行 2：互不依赖
     run_parallel(cfg, state, extra, args.force, args.mock)
+
+    # setup_base 会把新建的 base/table 写回配置文件，这里重载以刷新内存坐标，
+    # 避免验收结果给出的链接与实际写入的表不一致。
+    cfg = load_config(args.config)
 
     # 串行 3：抓取写入
     rc = run_serial(cfg, state, extra, args.force, args.mock, args.dry_run)
